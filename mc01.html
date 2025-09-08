@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的世界网页版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(to bottom, #1a1f2d, #11141f);
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        header {
+            padding: 15px;
+            background-color: rgba(0, 0, 0, 0.4);
+            border-bottom: 2px solid #3b3b3b;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            color: #4caf50;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            letter-spacing: 2px;
+        }
+        
+        .subtitle {
+            color: #aaa;
+            font-size: 1rem;
+            margin-top: 5px;
+        }
+        
+        .container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        .sidebar {
+            width: 200px;
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-right: 2px solid #3b3b3b;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .block-palette {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .block {
+            width: 80px;
+            height: 80px;
+            border: 2px solid #555;
+            cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+            position: relative;
+            transform-style: preserve-3d;
+            transform: rotateX(30deg) rotateZ(45deg);
+            margin: 10px auto;
+        }
+        
+        .block.selected {
+            border-color: #ffaa00;
+            transform: rotateX(30deg) rotateZ(45deg) scale(1.1);
+            box-shadow: 0 0 15px rgba(255, 170, 0, 0.5);
+        }
+        
+        .grass {
+            background: linear-gradient(45deg, #3a7e3a 40%, #2d682d 41%, #2d682d 60%, #3a7e3a 61%);
+        }
+        
+        .dirt {
+            background: linear-gradient(45deg, #8c6e4c 40%, #74593a 41%, #74593a 60%, #8c6e4c 61%);
+        }
+        
+        .stone {
+            background: linear-gradient(45deg, #9a9a9a 40%, #7a7a7a 41%, #7a7a7a 60%, #9a9a9a 61%);
+        }
+        
+        .wood {
+            background: linear-gradient(45deg, #ba8c63 40%, #a3744f 41%, #a3744f 60%, #ba8c63 61%);
+        }
+        
+        .game-area {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #gameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .controls {
+            padding: 15px;
+            background-color: rgba(0, 0, 0, 0.4);
+            border-top: 2px solid #3b3b3b;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            background: linear-gradient(to bottom, #4caf50, #3d8b40);
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: #aaa;
+            line-height: 1.5;
+        }
+        
+        .instructions h3 {
+            color: #4caf50;
+            margin-bottom: 8px;
+        }
+        
+        .instructions kbd {
+            background-color: #333;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid #555;
+            font-family: monospace;
+        }
+        
+        .block-info {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: rgba(0, 0, 0, 0.2);
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .block-name {
+            font-weight: bold;
+            color: #4caf50;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>我的世界网页版</h1>
+        <div class="subtitle">简易Minecraft模拟器 - 使用HTML/CSS/JavaScript实现</div>
+    </header>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h2>方块选择</h2>
+            <div class="block-palette">
+                <div class="block grass selected" data-type="grass"></div>
+                <div class="block dirt" data-type="dirt"></div>
+                <div class="block stone" data-type="stone"></div>
+                <div class="block wood" data-type="wood"></div>
+            </div>
+            
+            <div class="block-info">
+                当前选择: <span class="block-name">草方块</span>
+            </div>
+            
+            <div class="instructions">
+                <h3>操作指南</h3>
+                <p><kbd>WASD</kbd> - 移动视角</p>
+                <p><kbd>鼠标左键</kbd> - 放置方块</p>
+                <p><kbd>鼠标右键</kbd> - 移除方块</p>
+                <p><kbd>R</kbd> - 重置世界</p>
+            </div>
+        </div>
+        
+        <div class="game-area">
+            <canvas id="gameCanvas"></canvas>
+        </div>
+    </div>
+    
+    <div class="controls">
+        <button class="btn" id="resetBtn">重置世界</button>
+        <button class="btn" id="toggleModeBtn">切换模式: 建造</button>
+        <button class="btn" id="helpBtn">帮助</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            const blocks = document.querySelectorAll('.block');
+            const blockName = document.querySelector('.block-name');
+            const resetBtn = document.getElementById('resetBtn');
+            const toggleModeBtn = document.getElementById('toggleModeBtn');
+            const helpBtn = document.getElementById('helpBtn');
+            
+            // 设置画布尺寸
+            function resizeCanvas() {
+                canvas.width = canvas.parentElement.clientWidth;
+                canvas.height = canvas.parentElement.clientHeight;
+            }
+            
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            
+            // 当前选中的方块类型
+            let selectedBlock = 'grass';
+            
+            // 方块选择逻辑
+            blocks.forEach(block => {
+                block.addEventListener('click', function() {
+                    blocks.forEach(b => b.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedBlock = this.dataset.type;
+                    
+                    // 更新显示的方块名称
+                    const names = {
+                        'grass': '草方块',
+                        'dirt': '泥土',
+                        'stone': '石头',
+                        'wood': '木头'
+                    };
+                    blockName.textContent = names[selectedBlock];
+                });
+            });
+            
+            // 游戏状态
+            let world = [];
+            const BLOCK_SIZE = 40;
+            const GRID_WIDTH = 20;
+            const GRID_HEIGHT = 15;
+            
+            // 初始化世界
+            function initWorld() {
+                world = [];
+                for (let y = 0; y < GRID_HEIGHT; y++) {
+                    world[y] = [];
+                    for (let x = 0; x < GRID_WIDTH; x++) {
+                        // 创建一些基本地形
+                        if (y === GRID_HEIGHT - 1) {
+                            world[y][x] = 'grass';
+                        } else if (y > GRID_HEIGHT - 4) {
+                            world[y][x] = 'dirt';
+                        } else if (y === 0) {
+                            world[y][x] = 'stone';
+                        } else {
+                            world[y][x] = Math.random() > 0.8 ? 'stone' : null;
+                        }
+                    }
+                }
+                
+                // 添加一些树
+                for (let i = 0; i < 3; i++) {
+                    const treeX = Math.floor(Math.random() * (GRID_WIDTH - 4)) + 2;
+                    const treeY = GRID_HEIGHT - 2;
+                    
+                    // 树干
+                    world[treeY][treeX] = 'wood';
+                    world[treeY-1][treeX] = 'wood';
+                    world[treeY-2][treeX] = 'wood';
+                    
+                    // 树叶
+                    for (let dy = -2; dy <= 0; dy++) {
+                        for (let dx = -1; dx <= 1; dx++) {
+                            if (world[treeY-3+dy] && world[treeY-3+dy][treeX+dx] === null) {
+                                world[treeY-3+dy][treeX+dx] = 'grass';
+                            }
+                        }
+                    }
+                }
+                
+                renderWorld();
+            }
+            
+            // 渲染世界
+            function renderWorld() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // 绘制背景
+                ctx.fillStyle = '#5f9ea0';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // 计算偏移量以使世界居中
+                const offsetX = (canvas.width - GRID_WIDTH * BLOCK_SIZE) / 2;
+                const offsetY = (canvas.height - GRID_HEIGHT * BLOCK_SIZE) / 2;
+                
+                // 绘制网格和方块
+                for (let y = 0; y < GRID_HEIGHT; y++) {
+                    for (let x = 0; x < GRID_WIDTH; x++) {
+                        const blockX = offsetX + x * BLOCK_SIZE;
+                        const blockY = offsetY + y * BLOCK_SIZE;
+                        
+                        // 绘制网格
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+                        ctx.strokeRect(blockX, blockY, BLOCK_SIZE, BLOCK_SIZE);
+                        
+                        // 绘制方块
+                        if (world[y][x]) {
+                            const colors = {
+                                'grass': '#3a7e3a',
+                                'dirt': '#8c6e4c',
+                                'stone': '#9a9a9a',
+                                'wood': '#ba8c63'
+                            };
+                            
+                            ctx.fillStyle = colors[world[y][x]];
+                            ctx.fillRect(blockX, blockY, BLOCK_SIZE, BLOCK_SIZE);
+                            
+                            // 绘制3D效果
+                            ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+                            ctx.beginPath();
+                            ctx.moveTo(blockX, blockY);
+                            ctx.lineTo(blockX + BLOCK_SIZE, blockY);
+                            ctx.lineTo(blockX + BLOCK_SIZE, blockY + BLOCK_SIZE);
+                            ctx.stroke();
+                            
+                            ctx.beginPath();
+                            ctx.moveTo(blockX, blockY);
+                            ctx.lineTo(blockX, blockY + BLOCK_SIZE);
+                            ctx.lineTo(blockX + BLOCK_SIZE, blockY + BLOCK_SIZE);
+                            ctx.stroke();
+                        }
+                    }
+                }
+            }
+            
+            // 处理画布点击事件
+            canvas.addEventListener('click', function(e) {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                // 计算偏移量以使世界居中
+                const offsetX = (canvas.width - GRID_WIDTH * BLOCK_SIZE) / 2;
+                const offsetY = (canvas.height - GRID_HEIGHT * BLOCK_SIZE) / 2;
+                
+                // 计算点击的网格坐标
+                const gridX = Math.floor((x - offsetX) / BLOCK_SIZE);
+                const gridY = Math.floor((y - offsetY) / BLOCK_SIZE);
+                
+                // 检查是否在有效范围内
+                if (gridX >= 0 && gridX < GRID_WIDTH && gridY >= 0 && gridY < GRID_HEIGHT) {
+                    // 放置方块
+                    if (!world[gridY][gridX]) {
+                        world[gridY][gridX] = selectedBlock;
+                        renderWorld();
+                    }
+                }
+            });
+            
+            canvas.addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+                
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                // 计算偏移量以使世界居中
+                const offsetX = (canvas.width - GRID_WIDTH * BLOCK_SIZE) / 2;
+                const offsetY = (canvas.height - GRID_HEIGHT * BLOCK_SIZE) / 2;
+                
+                // 计算点击的网格坐标
+                const gridX = Math.floor((x - offsetX) / BLOCK_SIZE);
+                const gridY = Math.floor((y - offsetY) / BLOCK_SIZE);
+                
+                // 检查是否在有效范围内
+                if (gridX >= 0 && gridX < GRID_WIDTH && gridY >= 0 && gridY < GRID_HEIGHT) {
+                    // 移除方块
+                    if (world[gridY][gridX]) {
+                        world[gridY][gridX] = null;
+                        renderWorld();
+                    }
+                }
+            });
+            
+            // 按钮事件
+            resetBtn.addEventListener('click', initWorld);
+            
+            toggleModeBtn.addEventListener('click', function() {
+                const currentMode = this.textContent.includes('建造') ? '破坏' : '建造';
+                this.textContent = `切换模式: ${currentMode}`;
+            });
+            
+            helpBtn.addEventListener('click', function() {
+                alert('我的世界网页版模拟器\n\n使用鼠标左键放置方块，右键移除方块。\n使用WASD键移动视角（功能尚未完全实现）。\n选择不同的方块类型来构建你的世界！');
+            });
+            
+            // 初始化世界
+            initWorld();
+        });
+    </script>
+</body>
+</html>
